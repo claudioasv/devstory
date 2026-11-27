@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>devstory: tu semana de código como historia de Instagram</title>
+  <meta name="description" content="Como el resumen de Strava, pero para devs. Lee tus repos git locales y genera una historia 1080×1920 lista para Instagram.">
+  <meta property="og:title" content="devstory">
+  <meta property="og:description" content="Tu semana de código como historia de Instagram. npx devstory">
+  <meta property="og:image" content="https://devstory.casv.dev/ejemplo.png">
+  <style>
+    :root { --bg: #0d1117; --text: #e6edf3; --muted: #8b949e; --green: #56d364; --red: #f85149; --card: rgba(255,255,255,.045); --border: rgba(255,255,255,.1); }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 1040px; margin: 0 auto; padding: 32px 24px 64px; }
+    header { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; }
+    header i { width: 18px; height: 18px; border-radius: 5px; background: #3fb950; display: inline-block; }
+    .hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 56px; align-items: center; margin-top: 56px; }
+    h1 { font-size: clamp(34px, 5vw, 54px); line-height: 1.05; letter-spacing: -.02em; margin: 0 0 18px; text-wrap: balance; }
+    h1 em { font-style: normal; color: var(--green); }
+    .lead { color: var(--muted); font-size: 19px; max-width: 34em; margin: 0 0 28px; }
+    .cmd { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #010409; border: 1px solid var(--border); border-radius: 12px; padding: 14px 14px 14px 18px; font: 600 18px/1 ui-monospace, "JetBrains Mono", Menlo, monospace; max-width: 420px; }
+    .cmd span::before { content: "$ "; color: var(--muted); }
+    button { font: inherit; font-size: 14px; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+    button:hover { border-color: var(--muted); }
+    .hint { color: var(--muted); font-size: 14px; margin-top: 10px; }
+    .phone img { width: 100%; max-width: 340px; height: auto; aspect-ratio: 9 / 16; display: block; margin: 0 auto; border-radius: 28px; border: 1px solid var(--border); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 72px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+    .card h3 { margin: 0 0 6px; font-size: 17px; }
+    .card p { margin: 0; color: var(--muted); font-size: 15px; }
+    h2 { font-size: 22px; margin: 64px 0 14px; }
+    pre { background: #010409; border: 1px solid var(--border); border-radius: 12px; padding: 18px; overflow-x: auto; font: 14px/1.6 ui-monospace, Menlo, monospace; color: var(--text); }
+    ol { color: var(--muted); padding-left: 20px; } ol b { color: var(--text); }
+    footer { margin-top: 64px; color: var(--muted); font-size: 14px; display: flex; gap: 18px; flex-wrap: wrap; }
+    a { color: var(--green); }
+    @media (max-width: 760px) { .hero, .grid { grid-template-columns: 1fr; } .hero { gap: 36px; margin-top: 32px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header><i></i>devstory</header>
+
+  <section class="hero">
+    <div>
+      <h1>Tu semana de código, <em>como historia de Instagram.</em></h1>
+      <p class="lead">Como el resumen de Strava, pero para devs. Lee tus repos git locales, incluso los privados y los de tu empresa, y genera una imagen 1080×1920 lista para subir.</p>
+      <div class="cmd"><span id="cmd">npx devstory ~/dev</span><button id="copy" type="button">Copiar</button></div>
+      <p class="hint">Necesitas Node 18+ y git. Cambia <code>~/dev</code> por la carpeta donde tienes tus repos.</p>
+    </div>
+    <div class="phone"><img src="ejemplo.png" alt="Ejemplo de historia generada por devstory: líneas agregadas y eliminadas, commits, racha, commits por día, lenguajes y repos top" width="1080" height="1920"></div>
+  </section>
+
+  <section class="grid">
+    <div class="card"><h3>Tus datos no salen de tu PC</h3><p>Todo se calcula localmente con <code>git log</code>. No hay login ni servidor.</p></div>
+    <div class="card"><h3>Cifras honestas</h3><p>Ignora lockfiles, <code>dist/</code>, minificados y archivos de datos para no inflar las líneas.</p></div>
+    <div class="card"><h3>Récords y rachas</h3><p>Compara contra todo tu año: mejor semana, racha de días, hora peak y lenguajes.</p></div>
+  </section>
+
+  <h2>Cómo se usa</h2>
+  <ol>
+    <li><b>Ejecuta</b> <code>npx devstory ~/dev</code> en tu terminal. La próxima vez basta con <code>npx devstory</code>.</li>
+    <li><b>Se abre la imagen</b> y queda guardada en <code>~/.devstory/stories/</code>. En macOS, con <code>--photos</code> te llega al iPhone por iCloud.</li>
+    <li><b>Súbela</b> como historia en Instagram.</li>
+  </ol>
+
+  <h2>Opciones</h2>
+<pre>npx devstory [carpetas...] [opciones]
+
+  --week | --month | --day   período (por defecto: últimos 7 días)
+  --email &lt;correo&gt;           correo de autor extra (se puede repetir)
+  --user &lt;nombre&gt;            nombre a mostrar
+  --hide-repos               no mostrar nombres de repos
+  --photos                   (macOS) agrega la imagen a Fotos
+  -o, --out &lt;ruta&gt;           dónde guardar el PNG</pre>
+
+  <footer>
+    <span>Open source · MIT</span>
+    <a href="https://www.npmjs.com/package/devstory">npm</a>
+  </footer>
+</main>
+<script>
+  document.getElementById('copy').addEventListener('click', async (e) => {
+    try { await navigator.clipboard.writeText(document.getElementById('cmd').textContent); e.target.textContent = '¡Copiado!'; }
+    catch { e.target.textContent = 'Selecciona y copia'; }
+    setTimeout(() => (e.target.textContent = 'Copiar'), 1600);
+  });
+</script>
+</body>
+</html>
