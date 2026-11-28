@@ -1,6 +1,6 @@
 {
   "name": "devstory",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Tu semana de código como historia de Instagram — como el resumen de Strava, pero para devs.",
   "type": "module",
   "bin": {
