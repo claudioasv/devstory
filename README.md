@@ -59,6 +59,15 @@ npm run build             # genera dist/cli.js
 node dist/cli.js ~/dev
 ```
 
+## Publicar una versión
+
+Las versiones se publican solas desde GitHub Actions (`.github/workflows/publish.yml`), sin tokens: npm verifica con *trusted publishing* que el paquete sale de este repo y le agrega [provenance](https://docs.npmjs.com/generating-provenance-statements).
+
+```bash
+npm version patch   # o minor / major: sube la versión, hace commit y crea el tag
+git push --follow-tags
+```
+
 ## Licencia
 
 MIT. Fuentes: Space Grotesk y JetBrains Mono (SIL Open Font License, ver `assets/fonts/`).

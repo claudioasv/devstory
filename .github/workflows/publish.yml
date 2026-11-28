@@ -1,0 +1,47 @@
+name: Publicar en npm
+
+# Se ejecuta al subir un tag de versión:  npm version patch && git push --follow-tags
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  id-token: write # npm verifica con OIDC que el paquete sale de este repo (sin tokens) y genera la provenance
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
+      - name: npm 11 (trusted publishing necesita npm >= 11.5.1)
+        run: npm install -g npm@11 && npm --version
+
+      - name: El tag coincide con la versión de package.json
+        run: |
+          expected="v$(node -p 'require("./package.json").version')"
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "::error::El tag $GITHUB_REF_NAME no coincide con package.json ($expected)"
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Prueba rápida (genera una historia y un sticker con este mismo repo)
+        env:
+          HOME: ${{ runner.temp }}/home
+        run: |
+          mkdir -p "$HOME"
+          node dist/cli.js . --email ci@devstory.test --user @ci --no-open -o "$RUNNER_TEMP/historia.png"
+          node dist/cli.js . --email ci@devstory.test --user @ci --no-open --sticker -o "$RUNNER_TEMP/sticker.png"
+          test -s "$RUNNER_TEMP/historia.png" && test -s "$RUNNER_TEMP/sticker.png"
+
+      - run: npm publish
