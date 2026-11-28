@@ -5,9 +5,10 @@ import { homedir, platform } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
 import { type Commit, findRepos, git, pool, readCommits } from './git.js';
-import { renderPng } from './render.js';
+import { loadPhoto } from './photo.js';
+import { renderPng, type Variant } from './render.js';
 import { computeStats, PERIOD_DAYS, type Period } from './stats.js';
-import { fmt } from './template.js';
+import { fmt, parseAccent } from './template.js';
 
 const exec = promisify(execFile);
 const HOME = join(homedir(), '.devstory');
@@ -31,6 +32,9 @@ Opciones:
   --hide-repos        no mostrar nombres de repos
   --max-file-lines N  ignora cambios de más de N líneas en un archivo (def. 2500)
   --depth N           profundidad de búsqueda de repos (def. 3)
+  --sticker           sticker con fondo transparente para pegar sobre tu foto
+  --photo <foto>      arma la historia con tu foto de fondo (JPG, PNG; HEIC en macOS)
+  --accent <color>    color de acento, ej. --accent "#ff6b00"
   -o, --out <ruta>    dónde guardar el PNG
   --photos            (macOS) agrega la imagen a Fotos para tenerla en el iPhone
   --no-open           no abrir la imagen al terminar
@@ -38,7 +42,7 @@ Opciones:
   -h, --help          esta ayuda
 `;
 
-interface Config { roots?: string[]; emails?: string[]; user?: string }
+interface Config { roots?: string[]; emails?: string[]; user?: string; accent?: string }
 
 async function loadConfig(): Promise<Config> {
   try { return JSON.parse(await readFile(CONFIG, 'utf8')); } catch { return {}; }
@@ -68,6 +72,7 @@ async function main() {
       week: { type: 'boolean' }, month: { type: 'boolean' }, day: { type: 'boolean' },
       email: { type: 'string', multiple: true }, user: { type: 'string' }, 'hide-repos': { type: 'boolean' },
       'max-file-lines': { type: 'string' }, depth: { type: 'string' }, out: { type: 'string', short: 'o' },
+      sticker: { type: 'boolean' }, photo: { type: 'string' }, accent: { type: 'string' },
       photos: { type: 'boolean' }, 'no-open': { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     },
   });
@@ -75,6 +80,12 @@ async function main() {
 
   const period: Period = o.day ? 'day' : o.month ? 'month' : 'week';
   const cfg = await loadConfig();
+  const accentIn = o.accent ?? cfg.accent;
+  const accent = accentIn ? parseAccent(accentIn) : undefined;
+  if (accent === null) { console.error(`Color no válido: ${accentIn}. Usa un hex, ej. --accent "#ff6b00"`); process.exit(1); }
+  // Carga la foto antes de leer los repos, para fallar rápido si no sirve
+  const photo = o.photo ? await loadPhoto(resolve(o.photo)).catch((e: Error) => { console.error(e.message); process.exit(1); }) : null;
+  const variant: Variant = photo ? { kind: 'photo', ...photo } : o.sticker ? { kind: 'sticker' } : { kind: 'story' };
   const roots = positionals.length ? positionals.map((p) => resolve(p)) : cfg.roots?.length ? cfg.roots : [process.cwd()];
 
   const t0 = Date.now();
@@ -118,8 +129,9 @@ async function main() {
 
   if (o.json) { console.log(JSON.stringify(data, null, 2)); }
 
-  const png = await renderPng(data);
-  const out = o.out ? resolve(o.out) : join(HOME, 'stories', `devstory-${data.to}-${period}.png`);
+  const png = await renderPng(data, variant, { accent });
+  const suffix = variant.kind === 'story' ? '' : `-${variant.kind === 'photo' ? 'foto' : 'sticker'}`;
+  const out = o.out ? resolve(o.out) : join(HOME, 'stories', `devstory-${data.to}-${period}${suffix}.png`);
   await mkdir(join(out, '..'), { recursive: true });
   await writeFile(out, png);
 
@@ -135,15 +147,26 @@ async function main() {
   if (extra.ignoredLines) console.log(dim(`  ignoré ${fmt(extra.ignoredLines)} líneas de archivos generados (lockfiles, dist, >${fmt(extra.maxFileLines)} líneas…)`));
   console.log(dim(`  ${repos.length} repos revisados en ${((Date.now() - t0) / 1000).toFixed(1)}s`));
   console.log('');
-  console.log(`  Historia lista: ${bold(out)}`);
+  console.log(`  ${variant.kind === 'sticker' ? 'Sticker listo' : 'Historia lista'}: ${bold(out)}`);
+  if (variant.kind === 'sticker') {
+    console.log(dim('  Tiene fondo transparente (en el visor puede verse vacío). En el iPhone: ábrelo en Fotos → Copiar →'));
+    console.log(dim('  crea la historia con tu foto en Instagram → toca "Agregar sticker" (o mantén presionado → Pegar).'));
+  }
 
   if (o.photos) {
     if (platform() !== 'darwin') console.log(dim('  --photos solo funciona en macOS'));
     else {
       try {
-        await exec('osascript', ['-e', `tell application "Photos" to import POSIX file "${out}"`]);
+        // Fotos puede tardar en responder (biblioteca grande, iCloud): el límite por defecto de AppleScript es 2 min
+        await exec('osascript', ['-e', 'with timeout of 300 seconds', '-e', `tell application "Photos" to import POSIX file "${out}"`, '-e', 'end timeout'],
+          { timeout: 320_000 });
         console.log(green('  ✓ Agregada a Fotos: en unos segundos la tendrás en el iPhone (iCloud).'));
-      } catch { console.log(red('  No pude agregarla a Fotos (revisa permisos de Automatización).')); }
+      } catch (e) {
+        const msg = String((e as { stderr?: string }).stderr ?? e);
+        if (msg.includes('-1743')) console.log(red('  No pude agregarla a Fotos: falta permiso (Ajustes → Privacidad → Automatización → Fotos).'));
+        else if (msg.includes('-1712') || (e as { killed?: boolean }).killed) console.log(red('  Fotos no respondió a tiempo. Ábrela, espera a que cargue y vuelve a intentar.'));
+        else console.log(red(`  No pude agregarla a Fotos: ${msg.trim().split('\n').pop()}`));
+      }
     }
   }
   if (!o['no-open']) openFile(out);

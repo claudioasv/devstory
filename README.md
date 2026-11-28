@@ -30,11 +30,21 @@ npx devstory [carpetas...] [opciones]
   --hide-repos        no mostrar nombres de repos
   --max-file-lines N  ignora cambios de más de N líneas en un archivo (def. 2500)
   --depth N           profundidad de búsqueda de repos (def. 3)
+  --sticker           sticker con fondo transparente para pegar sobre tu foto
+  --photo <foto>      arma la historia con tu foto de fondo (JPG, PNG; HEIC en macOS)
+  --accent <color>    color de acento, ej. --accent "#ff6b00"
   -o, --out <ruta>    dónde guardar el PNG
   --photos            (macOS) agrega la imagen a Fotos -> te llega al iPhone por iCloud
   --no-open           no abrir la imagen al terminar
   --json              imprime los datos en JSON
 ```
+
+## Tus datos sobre tu foto (como en Strava)
+
+- `--sticker` genera solo los datos, con fondo transparente. En el iPhone: abre la imagen en Fotos → **Copiar** → crea la historia con tu foto en Instagram → toca **Agregar sticker** (o mantén presionado → **Pegar**). Lo puedes mover y escalar.
+- `--photo foto.jpg` arma la historia completa con tu foto de fondo, lista para subir.
+
+El color del acento se cambia con `--accent`, o dejando `"accent": "#ff6b00"` en `~/.devstory/config.json`.
 
 ## Subirla a Instagram
 
